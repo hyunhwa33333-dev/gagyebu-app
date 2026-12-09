@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>가계부 앱</title>
+  <meta name="description" content="반짝이는 우리 집 가계부 — 지출을 한눈에.">
+  <meta name="theme-color" content="#0a0a1a">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💎</text></svg>">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- 움직이는 배경 빛 -->
+  <div class="aurora" aria-hidden="true">
+    <span class="blob blob-1"></span>
+    <span class="blob blob-2"></span>
+    <span class="blob blob-3"></span>
+    <span class="grain"></span>
+  </div>
+
+  <!-- 처음 로딩 -->
+  <div id="boot" class="boot"><span class="boot-gem">💎</span></div>
+
+  <!-- ───────── 로그인 화면 ───────── -->
+  <section id="auth-screen" class="auth" hidden>
+    <div class="auth-card glass">
+      <div class="brand brand--big">
+        <span class="brand-gem">💎</span>
+        <h1 class="brand-name">가계부 앱</h1>
+      </div>
+      <p class="auth-sub">우리 집 돈의 흐름을, 반짝이게.</p>
+
+      <div class="tabs" role="tablist">
+        <button type="button" class="tab is-active" role="tab" data-auth-tab="signin">로그인</button>
+        <button type="button" class="tab" role="tab" data-auth-tab="signup">회원가입</button>
+      </div>
+
+      <form id="auth-form" novalidate>
+        <label class="field">
+          <span class="field-label">이메일</span>
+          <input id="auth-email" type="email" autocomplete="email" placeholder="you@example.com" required>
+        </label>
+        <label class="field">
+          <span class="field-label">비밀번호</span>
+          <input id="auth-password" type="password" autocomplete="current-password" placeholder="6자 이상" minlength="6" required>
+        </label>
+        <p id="auth-msg" class="form-msg" role="alert"></p>
+        <button id="auth-submit" type="submit" class="btn btn-primary btn-block">로그인</button>
+      </form>
+
+      <div class="divider"><span>또는</span></div>
+      <button id="auth-demo" type="button" class="btn btn-ghost btn-block">로그인 없이 둘러보기</button>
+    </div>
+  </section>
+
+  <!-- ───────── 앱 본문 ───────── -->
+  <div id="app" class="app" hidden>
+    <header class="topbar glass">
+      <div class="brand">
+        <span class="brand-gem">💎</span>
+        <span class="brand-name">가계부 앱</span>
+      </div>
+
+      <nav class="month-nav" aria-label="월 선택">
+        <button id="month-prev" type="button" class="icon-btn" aria-label="이전 달">‹</button>
+        <span id="month-label" class="month-label">2026년 12월</span>
+        <button id="month-next" type="button" class="icon-btn" aria-label="다음 달">›</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <span id="mode-badge" class="badge">데모</span>
+        <span id="user-email" class="user-email"></span>
+        <button id="btn-import" type="button" class="btn btn-ghost btn-sm">📥 엑셀 가져오기</button>
+        <button id="btn-logout" type="button" class="btn btn-ghost btn-sm">로그아웃</button>
+      </div>
+    </header>
+
+    <div id="demo-banner" class="banner glass" hidden>
+      <span class="banner-icon">✨</span>
+      <span class="banner-text">지금은 <b>둘러보기 모드</b>예요. 내역은 이 브라우저에만 저장돼요.</span>
+      <button id="btn-go-login" type="button" class="btn btn-sm btn-primary" hidden>로그인하고 저장하기</button>
+    </div>
+
+    <main class="grid">
+      <!-- 이번 달 지출 (주인공 카드) -->
+      <section class="card glass hero" aria-labelledby="hero-title">
+        <div class="hero-main">
+          <h2 id="hero-title" class="card-label">이번 달 지출</h2>
+          <p class="hero-amount"><span id="total-expense" class="num shine">0</span><span class="unit">원</span></p>
+          <p id="compare-chip" class="compare-chip">지난달 자료 없음</p>
+        </div>
+        <div class="hero-budget">
+          <div class="ring">
+            <svg class="ring-svg" viewBox="0 0 120 120" aria-hidden="true">
+              <defs>
+                <linearGradient id="ring-grad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#7c5cff"/>
+                  <stop offset="0.5" stop-color="#22d3ee"/>
+                  <stop offset="1" stop-color="#f472b6"/>
+                </linearGradient>
+              </defs>
+              <circle class="ring-track" cx="60" cy="60" r="52"/>
+              <circle id="budget-ring" class="ring-fill" cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="0 100"/>
+            </svg>
+            <div class="ring-center">
+              <span id="budget-percent" class="ring-percent">–</span>
+              <span class="ring-caption">예산 사용</span>
+            </div>
+          </div>
+          <p id="budget-text" class="budget-text">예산을 정해 보세요</p>
+          <button id="btn-budget" type="button" class="btn btn-ghost btn-sm">예산 설정</button>
+        </div>
+      </section>
+
+      <!-- 작은 숫자 카드 4개 -->
+      <section class="card glass stat">
+        <span class="stat-icon">💰</span>
+        <h2 class="card-label">수입</h2>
+        <p class="stat-value"><span id="total-income" class="num">0</span><span class="unit">원</span></p>
+      </section>
+      <section class="card glass stat">
+        <span class="stat-icon">🧮</span>
+        <h2 class="card-label">남은 돈 (수입 − 지출)</h2>
+        <p class="stat-value"><span id="balance" class="num">0</span><span class="unit">원</span></p>
+      </section>
+      <section class="card glass stat">
+        <span class="stat-icon">📅</span>
+        <h2 class="card-label">하루 평균 지출</h2>
+        <p class="stat-value"><span id="daily-avg" class="num">0</span><span class="unit">원</span></p>
+      </section>
+      <section class="card glass stat">
+        <span class="stat-icon">🔥</span>
+        <h2 class="card-label">가장 큰 지출</h2>
+        <p class="stat-value stat-value--text"><span id="top-item">–</span></p>
+        <p id="top-item-amount" class="stat-sub"></p>
+      </section>
+
+      <!-- 카테고리 도넛 -->
+      <section class="card glass chart-card chart-card--donut">
+        <h2 class="card-title">카테고리별 지출</h2>
+        <div class="donut-wrap">
+          <div id="donut-chart" class="chart chart--donut"></div>
+          <ul id="donut-legend" class="legend"></ul>
+        </div>
+      </section>
+
+      <!-- 일별 막대 -->
+      <section class="card glass chart-card chart-card--daily">
+        <h2 class="card-title">날짜별 지출</h2>
+        <div id="daily-chart" class="chart chart--bars"></div>
+      </section>
+
+      <!-- 최근 6개월 -->
+      <section class="card glass chart-card chart-card--trend">
+        <h2 class="card-title">최근 6개월 흐름</h2>
+        <div id="trend-chart" class="chart chart--trend"></div>
+      </section>
+
+      <!-- 내역 -->
+      <section class="card glass tx-card">
+        <div class="tx-head">
+          <h2 class="card-title">내역 <span id="tx-count" class="count-pill">0</span></h2>
+          <input id="tx-search" class="search" type="search" placeholder="🔍 항목 검색" aria-label="항목 검색">
+        </div>
+        <div id="tx-filters" class="chips" role="group" aria-label="카테고리 필터"></div>
+        <ul id="tx-list" class="tx-list"></ul>
+        <div id="tx-empty" class="empty" hidden>
+          <p class="empty-emoji">🫧</p>
+          <p class="empty-title">이 달에는 아직 내역이 없어요</p>
+          <p class="empty-sub">오른쪽 아래 ＋ 버튼으로 적거나, 엑셀 파일을 가져와 보세요.</p>
+          <div class="empty-actions">
+            <button id="btn-sample" type="button" class="btn btn-primary btn-sm">✨ 연습용 자료 넣기</button>
+            <button id="btn-import-empty" type="button" class="btn btn-ghost btn-sm">📥 엑셀 가져오기</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">가계부 앱 · 엑셀 파일을 화면에 끌어다 놓아도 가져올 수 있어요</footer>
+
+    <button id="fab-add" type="button" class="fab" aria-label="내역 추가">＋</button>
+  </div>
+
+  <!-- 파일을 끌어왔을 때 보이는 화면 -->
+  <div id="drop-overlay" class="drop-overlay" hidden>
+    <div class="drop-box glass"><span class="drop-emoji">📥</span><p>여기에 놓으면 가져와요</p></div>
+  </div>
+
+  <!-- ───────── 내역 추가/수정 창 ───────── -->
+  <dialog id="tx-dialog" class="modal">
+    <form id="tx-form" class="modal-body glass" method="dialog" novalidate>
+      <h2 id="tx-dialog-title" class="modal-title">내역 추가</h2>
+
+      <div class="segmented" role="radiogroup" aria-label="구분">
+        <label class="seg"><input type="radio" name="kind" value="지출" checked><span>지출</span></label>
+        <label class="seg"><input type="radio" name="kind" value="수입"><span>수입</span></label>
+      </div>
+
+      <label class="field field--amount">
+        <span class="field-label">금액</span>
+        <input id="tx-amount" name="amount" type="text" inputmode="numeric" placeholder="0" autocomplete="off" required>
+        <span class="field-unit">원</span>
+      </label>
+      <label class="field">
+        <span class="field-label">항목</span>
+        <input id="tx-item" name="item" type="text" placeholder="예) 시장 장보기" maxlength="60" required>
+      </label>
+      <div class="field-row">
+        <label class="field">
+          <span class="field-label">날짜</span>
+          <input id="tx-date" name="date" type="date" required>
+        </label>
+        <label class="field">
+          <span class="field-label">카테고리</span>
+          <select id="tx-category" name="category"></select>
+        </label>
+      </div>
+      <label class="field">
+        <span class="field-label">결제수단</span>
+        <select id="tx-method" name="method"></select>
+      </label>
+
+      <p id="tx-msg" class="form-msg" role="alert"></p>
+
+      <div class="modal-actions">
+        <button id="tx-delete" type="button" class="btn btn-danger" hidden>삭제</button>
+        <span class="spacer"></span>
+        <button id="tx-cancel" type="button" class="btn btn-ghost">취소</button>
+        <button id="tx-save" type="submit" class="btn btn-primary">저장</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ───────── 예산 설정 창 ───────── -->
+  <dialog id="budget-dialog" class="modal">
+    <form id="budget-form" class="modal-body glass" method="dialog" novalidate>
+      <h2 class="modal-title"><span id="budget-dialog-month"></span> 예산</h2>
+      <label class="field field--amount">
+        <span class="field-label">한 달 예산</span>
+        <input id="budget-input" type="text" inputmode="numeric" placeholder="0" autocomplete="off">
+        <span class="field-unit">원</span>
+      </label>
+      <div class="modal-actions">
+        <span class="spacer"></span>
+        <button id="budget-cancel" type="button" class="btn btn-ghost">취소</button>
+        <button type="submit" class="btn btn-primary">저장</button>
+      </div>
+    </form>
+  </dialog>
+
+  <input id="file-input" type="file" accept=".xlsx,.xls,.csv" multiple hidden>
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+
+  <!-- ───────── 자바스크립트가 복사해서 쓰는 틀 ───────── -->
+  <template id="tpl-tx-group">
+    <li class="tx-group">
+      <div class="tx-group-head"><span class="tx-group-date"></span><span class="tx-group-sum"></span></div>
+      <ul class="tx-rows"></ul>
+    </li>
+  </template>
+  <template id="tpl-tx-row">
+    <li class="tx-row" tabindex="0" role="button">
+      <span class="tx-icon"></span>
+      <span class="tx-main"><span class="tx-item"></span><span class="tx-meta"></span></span>
+      <span class="tx-amount"></span>
+    </li>
+  </template>
+  <template id="tpl-legend-item">
+    <li class="legend-item">
+      <span class="legend-dot"></span>
+      <span class="legend-name"></span>
+      <span class="legend-pct"></span>
+      <span class="legend-value"></span>
+    </li>
+  </template>
+  <template id="tpl-chip"><button type="button" class="chip"></button></template>
+  <template id="tpl-toast">
+    <div class="toast" role="status"><span class="toast-icon"></span><span class="toast-text"></span></div>
+  </template>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
