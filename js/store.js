@@ -119,10 +119,12 @@ function friendly(err, fallback = "문제가 생겼어요. 잠시 뒤에 다시 
     out = "비밀번호가 너무 약해요. 6자 이상으로 정해 주세요.";
   } else if (/email not confirmed/.test(msg) || code === "email_not_confirmed") {
     out = "이메일 인증이 아직이에요. 메일함의 확인 링크를 눌러 주세요.";
-  } else if (/rate limit|too many|over_email_send_rate_limit|over_request_rate_limit/.test(msg) || status === 429) {
+  } else if (/email rate limit/.test(msg) || code === "over_email_send_rate_limit") {
+    out = "확인 메일을 너무 많이 보냈어요. 한 시간쯤 뒤에 다시 해 주세요.";
+  } else if (/rate limit|too many|over_request_rate_limit/.test(msg) || status === 429) {
     out = "요청이 너무 많아요. 잠시 뒤에 다시 해 주세요.";
   } else if (/invalid email|unable to validate email|email address .* invalid/.test(msg)) {
-    out = "이메일 형식을 확인해 주세요.";
+    out = "이메일 주소를 다시 확인해 주세요. 오타가 없는지 봐 주세요.";
   } else if (/failed to fetch|networkerror|network request failed|load failed|fetch failed|failed to load/.test(msg)) {
     out = "인터넷 연결을 확인해 주세요.";
   } else if (/jwt|not authenticated|not authorized|permission denied|row-level security/.test(msg)) {
