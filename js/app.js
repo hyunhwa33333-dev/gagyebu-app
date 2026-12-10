@@ -140,7 +140,41 @@ async function enterApp(user) {
   $("auth-screen").hidden = true;
   $("app").hidden = false;
   applyModeUI(user);
-  await loadData(true);
+  const loaded = await loadData(true);
+  if (loaded) await seedDefaultData(user);
+}
+
+/* ───────── 지정한 계정에 엑셀 자료 자동 올리기 ───────── */
+// 이메일을 코드에 그대로 적지 않으려고 지문(SHA-256)으로 비교한다.
+const DEFAULT_DATA_ACCOUNTS = ["503464bb62c8bae9141908e6b15a2f7c45ed212a33df307e4f11259ce3ff9074"];
+const DEFAULT_DATA_FLAG = "default_data_loaded";
+
+async function sha256Hex(text) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+const sampleRows = () =>
+  SAMPLE.map(([date, kind, item, amount, category, method]) => ({ date, kind, item, amount, category, method }));
+
+// 지정 계정이 처음 로그인했고 내역이 비어 있으면, 엑셀 자료(7~12월)를 한 번만 올린다.
+async function seedDefaultData(user) {
+  if (store.getMode() !== "supabase" || !user || !user.email) return;
+  if (state.all.length || importing) return;
+  importing = true;
+  try {
+    const hash = await sha256Hex(user.email.trim().toLowerCase());
+    if (!DEFAULT_DATA_ACCOUNTS.includes(hash)) return;
+    if (await store.getUserFlag(DEFAULT_DATA_FLAG)) return; // 이미 한 번 넣은 계정
+    $("app").classList.add("is-loading");
+    await insertRows(sampleRows(), 0);
+    await store.setUserFlag(DEFAULT_DATA_FLAG);
+  } catch (err) {
+    toast(errMsg(err), "error");
+  } finally {
+    importing = false;
+    $("app").classList.remove("is-loading");
+  }
 }
 
 // 내역·예산 불러오기. jump=true면 첫 화면처럼 달을 고른다
@@ -161,8 +195,10 @@ async function loadData(jump) {
     state.budget = null;
     render();
     await loadBudget();
+    return true;
   } catch (err) {
     toast(errMsg(err), "error");
+    return false;
   } finally {
     app.classList.remove("is-loading");
   }
@@ -656,10 +692,7 @@ async function addSample() {
   btn.disabled = true;
   $("app").classList.add("is-loading");
   try {
-    const rows = SAMPLE.map(([date, kind, item, amount, category, method]) => ({
-      date, kind, item, amount, category, method,
-    }));
-    await insertRows(rows, 0);
+    await insertRows(sampleRows(), 0);
   } catch (err) {
     toast(errMsg(err), "error");
   } finally {

@@ -233,6 +233,26 @@ export async function signUp(email, password) {
   }, "회원가입하지 못했어요. 잠시 뒤에 다시 해 주세요.");
 }
 
+// 계정에 붙여 두는 작은 표시 (예: 기본 자료를 이미 넣었는지). 로그인 모드에서만 쓴다.
+export async function getUserFlag(name) {
+  if (mode !== "supabase") return false;
+  return guard(async () => {
+    const c = await getClient();
+    const { data, error } = await c.auth.getUser();
+    if (error) throw error;
+    return Boolean(data?.user?.user_metadata?.[name]);
+  });
+}
+
+export async function setUserFlag(name) {
+  if (mode !== "supabase") return;
+  await guard(async () => {
+    const c = await getClient();
+    const { error } = await c.auth.updateUser({ data: { [name]: true } });
+    if (error) throw error;
+  });
+}
+
 export async function signOut() {
   lsRemove(KEY_CHOSEN);
   try {
