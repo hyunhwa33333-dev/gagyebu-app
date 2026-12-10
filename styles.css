@@ -950,3 +950,9 @@ input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(.8); curs
 
 /* 예산이 없거나 0%일 때 고리 끝의 둥근 점이 남지 않게 */
 .ring-fill[stroke-dasharray^="0 "] { opacity: 0; }
+
+/* Google 로그인 버튼 (Google 안내에 맞춰 흰 바탕 + G 로고) */
+.btn-google { background: #fff; color: #1f1f1f; border: 1px solid #dadce0; gap: 10px; margin-bottom: 10px; font-weight: 600; }
+.btn-google:hover:not(:disabled) { background: #f6f8fb; box-shadow: 0 6px 24px rgba(66, 133, 244, 0.28); transform: translateY(-1px); }
+.btn-google:disabled { opacity: 0.6; }
+.btn-google .google-g { flex: none; }

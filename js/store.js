@@ -233,6 +233,32 @@ export async function signUp(email, password) {
   }, "회원가입하지 못했어요. 잠시 뒤에 다시 해 주세요.");
 }
 
+// Google 로그인: Google 화면으로 갔다가 이 주소로 돌아온다. 권한은 기본(이메일·프로필)만 요청한다.
+export async function signInWithGoogle() {
+  if (!isConfigured()) throw new Error("아직 로그인 기능이 연결되지 않았어요.");
+  await guard(async () => {
+    const c = await getClient();
+    const { error } = await c.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: window.location.origin, queryParams: { prompt: "select_account" } },
+    });
+    if (error) throw error;
+  }, "Google 로그인으로 이동하지 못했어요. 잠시 뒤에 다시 해 주세요.");
+}
+
+// Google에서 돌아왔을 때 주소에 실린 오류를 읽어 안내 문장으로 바꾸고, 주소는 깨끗하게 지운다.
+export function takeAuthReturnError() {
+  if (typeof window === "undefined") return "";
+  const q = new URLSearchParams(window.location.search);
+  const h = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+  const code = q.get("error_code") || h.get("error_code") || q.get("error") || h.get("error") || "";
+  const desc = q.get("error_description") || h.get("error_description") || "";
+  if (!code && !desc) return "";
+  window.history.replaceState(null, "", window.location.pathname);
+  if (/access_denied/.test(code) && !/signup|disabled|banned/i.test(desc)) return "Google 로그인을 취소했어요.";
+  return "Google 로그인에 실패했어요. 다시 해 주세요.";
+}
+
 // 계정에 붙여 두는 작은 표시 (예: 기본 자료를 이미 넣었는지). 로그인 모드에서만 쓴다.
 export async function getUserFlag(name) {
   if (mode !== "supabase") return false;

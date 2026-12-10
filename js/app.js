@@ -754,6 +754,21 @@ async function submitAuth(e) {
   }
 }
 
+// Google 로그인 버튼: 성공하면 Google 화면으로 넘어가므로 여기로 돌아오지 않는다
+async function startGoogleLogin() {
+  const btn = $("auth-google");
+  const msg = $("auth-msg");
+  msg.textContent = "";
+  msg.style.color = "";
+  btn.disabled = true;
+  try {
+    await store.signInWithGoogle();
+  } catch (err) {
+    msg.textContent = errMsg(err);
+    btn.disabled = false;
+  }
+}
+
 async function handleLogout() {
   const btn = $("btn-logout");
   btn.disabled = true;
@@ -832,6 +847,10 @@ function bindEvents() {
     tab.addEventListener("click", () => setAuthTab(tab.dataset.authTab))
   );
   $("auth-form").addEventListener("submit", submitAuth);
+  const googleBtn = $("auth-google"); // 옛 화면이 캐시에 남아 버튼이 없어도 앱이 멈추지 않게
+  if (googleBtn) googleBtn.addEventListener("click", startGoogleLogin);
+  // 뒤로 가기로 돌아왔을 때 버튼이 잠긴 채 남지 않게
+  window.addEventListener("pageshow", () => { if (googleBtn) googleBtn.disabled = false; });
   $("auth-demo").addEventListener("click", async () => {
     store.useDemo();
     await enterApp(null);
@@ -885,9 +904,10 @@ function bindEvents() {
 /* ───────── 시작 ───────── */
 async function boot() {
   bindEvents();
+  const returnError = store.takeAuthReturnError(); // Google에서 오류와 함께 돌아온 경우
   try {
     const { mode, user } = await store.init();
-    if (mode === "none") showAuth();
+    if (mode === "none") showAuth(returnError);
     else await enterApp(user);
   } catch (err) {
     showAuth(errMsg(err));
