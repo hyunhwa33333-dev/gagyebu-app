@@ -294,18 +294,6 @@ export async function signOut() {
   }
 }
 
-// AI 도우미 서버에 보낼 로그인 확인표(토큰). 로그인 모드가 아니면 null
-export async function getAccessToken() {
-  if (mode !== "supabase") return null;
-  try {
-    const c = await getClient();
-    const { data } = await c.auth.getSession();
-    return data?.session?.access_token || null;
-  } catch {
-    return null;
-  }
-}
-
 export function useDemo() {
   try {
     ls()?.setItem(KEY_CHOSEN, "1");

@@ -4,7 +4,6 @@ import { parseFiles } from "./importer.js";
 import { renderDonut, renderBars, renderTrend } from "./charts.js";
 import { CATEGORIES, INCOME_CATEGORIES, METHODS, categoryInfo } from "./categories.js";
 import { SAMPLE } from "./sample-data.js";
-import { initChat, showChat, hideChat } from "./chat.js";
 
 /* ───────── 작은 도구들 ───────── */
 const $ = (id) => document.getElementById(id);
@@ -108,7 +107,6 @@ function setNumber(el, target) {
 
 /* ───────── 화면 전환: 부팅 / 로그인 / 앱 ───────── */
 function showAuth(message = "") {
-  hideChat(); // 로그인 화면에서는 AI 도우미를 숨기고 대화도 지운다
   $("boot").hidden = true;
   $("app").hidden = true;
   $("auth-screen").hidden = false;
@@ -142,9 +140,6 @@ async function enterApp(user) {
   $("auth-screen").hidden = true;
   $("app").hidden = false;
   applyModeUI(user);
-  // AI 도우미는 클라우드(로그인) 모드에서만 보인다. 둘러보기에서는 숨김
-  if (store.getMode() === "supabase") showChat();
-  else hideChat();
   const loaded = await loadData(true);
   if (loaded) await seedDefaultData(user);
 }
@@ -778,7 +773,6 @@ async function handleLogout() {
   const btn = $("btn-logout");
   btn.disabled = true;
   try {
-    hideChat();
     if (store.getMode() === "supabase") await store.signOut();
     else store.leaveDemo();
     state.all = [];
@@ -859,7 +853,6 @@ function bindEvents() {
   window.addEventListener("pageshow", () => { if (googleBtn) googleBtn.disabled = false; });
   $("auth-demo").addEventListener("click", async () => {
     store.useDemo();
-    hideChat();
     await enterApp(null);
   });
 
@@ -911,7 +904,6 @@ function bindEvents() {
 /* ───────── 시작 ───────── */
 async function boot() {
   bindEvents();
-  initChat({ getToken: store.getAccessToken });
   const returnError = store.takeAuthReturnError(); // Google에서 오류와 함께 돌아온 경우
   try {
     const { mode, user } = await store.init();
